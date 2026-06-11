@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PULWER UP OR GAME OVER — ETHOS Challenge V4</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Kanit:wght@300;400;500;600;700;800;900&display=swap');
+
+        :root {
+            --primary: #1a237e;
+            --secondary: #ff6f00;
+            --success: #2e7d32;
+            --danger: #c62828;
+            --gold: #ffd600;
+            --blue: #0d47a1;
+            --purple: #6a1b9a;
+            --teal: #00695c;
+            --bg-dark: #0a0a2e;
+            --bg-card: #1a1a4e;
+            --text-light: #ffffff;
+            --text-muted: #b0bec5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: var(--bg-dark);
+            background-image:
+                radial-gradient(ellipse at 20% 50%, rgba(13,71,161,0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(74,20,140,0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(0,105,92,0.1) 0%, transparent 50%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-container { max-width: 480px; margin: 0 auto; padding: 16px; min-height: 100vh; }
+
+        .screen { display: none; animation: fadeIn 0.5s ease; }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes glow { 0%,100% { box-shadow: 0 0 5px var(--gold); } 50% { box-shadow: 0 0 30px var(--gold), 0 0 60px var(--gold); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes heartbeat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.1); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+        @keyframes timerPulse { 0%,100% { color: var(--text-muted); } 50% { color: #ef5350; text-shadow: 0 0 10px rgba(239,83,80,0.5); } }
+        @keyframes progressBar { from { width: 0; } to { width: var(--progress); } }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes bonusGlow { 0%,100% { box-shadow: 0 0 10px rgba(255,214,0,0.3); } 50% { box-shadow: 0 0 30px rgba(255,214,0,0.6); } }
+        @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+        /* Login */
+        .login-screen { text-align: center; padding-top: 50px; }
+        .login-logo { font-family: 'Press Start 2P', cursive; font-size: 16px; color: var(--gold); text-shadow: 0 0 10px var(--gold), 0 4px 0 #b8860b; margin-bottom: 8px; line-height: 1.8; animation: float 3s ease-in-out infinite; }
+        .login-subtitle { font-family: 'Press Start 2P', cursive; font-size: 10px; color: var(--danger); text-shadow: 0 0 10px rgba(198,40,40,0.8); margin-bottom: 25px; }
+        .login-tagline { font-size: 14px; color: var(--text-muted); margin-bottom: 25px; line-height: 1.8; }
+
+        .login-form { max-width: 320px; margin: 0 auto; }
+        .input-group { margin-bottom: 14px; text-align: left; }
+        .input-group label { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        .input-group input, .input-group select {
+            width: 100%; padding: 13px 14px;
+            background: var(--bg-card); border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 12px; color: white; font-family: 'Kanit', sans-serif; font-size: 14px;
+            transition: all 0.3s; outline: none;
+        }
+        .input-group input:focus { border-color: var(--gold); box-shadow: 0 0 10px rgba(255,214,0,0.2); }
+        .input-group input::placeholder { color: rgba(255,255,255,0.3); }
+
+        .difficulty-row { display: flex; gap: 8px; margin-top: 14px; }
+        .diff-btn { flex: 1; background: var(--bg-card); border: 2px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 8px; color: white; font-family: 'Kanit', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s; text-align: center; }
+        .diff-btn:hover, .diff-btn.selected { border-color: var(--gold); background: rgba(255,214,0,0.1); color: var(--gold); }
+        .diff-btn .timer-info { font-size: 9px; color: var(--text-muted); display: block; margin-top: 2px; }
+
+        .login-btn { display: block; width: 100%; background: linear-gradient(135deg, var(--secondary), #ff8f00); color: white; font-family: 'Kanit', sans-serif; font-size: 18px; font-weight: 700; padding: 15px; border: none; border-radius: 50px; cursor: pointer; margin-top: 22px; animation: pulse 2s infinite; box-shadow: 0 4px 15px rgba(255,111,0,0.4); transition: all 0.3s; }
+        .login-btn:hover { transform: scale(1.05); }
+
+        .power-preview { display: flex; justify-content: center; gap: 10px; margin: 18px 0; flex-wrap: wrap; }
+        .power-badge { background: var(--bg-card); border: 2px solid; border-radius: 10px; padding: 10px 12px; text-align: center; font-size: 10px; font-weight: 600; min-width: 100px; }
+        .power-badge.control { border-color: #42a5f5; color: #42a5f5; }
+        .power-badge.protection { border-color: #ffd600; color: #ffd600; }
+        .power-badge.relief { border-color: #66bb6a; color: #66bb6a; }
+        .power-badge .icon { font-size: 22px; display: block; margin-bottom: 4px; }
+
+        /* Timer */
+        .timer-bar-container { width: 100%; height: 5px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-bottom: 5px; overflow: hidden; }
+        .timer-bar-fill { height: 100%; background: linear-gradient(90deg, #66bb6a, #ffd600, #ef5350); border-radius: 3px; transition: width 1s linear; }
+        .timer-display { font-family: 'Press Start 2P', cursive; font-size: 9px; text-align: right; margin-bottom: 10px; color: var(--text-muted); }
+        .timer-display.warning { animation: timerPulse 1s infinite; }
+
+        /* Progress */
+        .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .progress-bar-container { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-bottom: 5px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--gold)); border-radius: 3px; transition: width 0.5s ease; }
+        .patient-counter { font-family: 'Press Start 2P', cursive; font-size: 8px; color: var(--gold); }
+        .score-display { font-family: 'Press Start 2P', cursive; font-size: 9px; color: var(--text-muted); }
+
+        /* Patient Card */
+        .patient-card { background: var(--bg-card); border-radius: 14px; padding: 18px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px rgba(0,0,0,0.3); position: relative; overflow: hidden; }
+        .patient-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--blue), var(--gold), var(--success)); }
+
+        .patient-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .patient-avatar { width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; animation: heartbeat 2s infinite; }
+        .patient-avatar.p1 { background: linear-gradient(135deg, #1565c0, #42a5f5); }
+        .patient-avatar.p2 { background: linear-gradient(135deg, #f9a825, #ffd600); }
+        .patient-avatar.p3 { background: linear-gradient(135deg, #2e7d32, #66bb6a); }
+        .patient-avatar.bonus { background: linear-gradient(135deg, #6a1b9a, #ab47bc); }
+
+        .patient-name { font-size: 15px; font-weight: 700; }
+        .patient-age { font-size: 11px; color: var(--text-muted); }
+
+        .patient-problem { background: rgba(198,40,40,0.15); border: 1px solid rgba(198,40,40,0.3); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; color: #ef9a9a; }
+        .patient-problem .label { font-weight: 700; color: #ef5350; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+        .patient-problem.bonus-prob { background: rgba(102,187,106,0.15); border-color: rgba(102,187,106,0.3); }
+        .patient-problem.bonus-prob .label { color: #66bb6a; }
+        .patient-problem.bonus-prob { color: #a5d6a7; }
+
+        .patient-details { margin-bottom: 12px; }
+        .detail-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; }
+        .detail-row .label { color: var(--text-muted); }
+        .detail-row .value { font-weight: 600; }
+
+        .patient-quote { background: rgba(255,255,255,0.05); border-left: 3px solid var(--gold); padding: 10px 12px; margin-bottom: 12px; font-style: italic; font-size: 12px; color: #e0e0e0; border-radius: 0 8px 8px 0; }
+
+        .question-label { font-family: 'Press Start 2P', cursive; font-size: 8px; color: var(--gold); margin-bottom: 10px; text-align: center; }
+
+        /* Options */
+        .options-container { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 13px; color: white; font-family: 'Kanit', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.3s; text-align: left; display: flex; align-items: center; gap: 10px; }
+        .option-btn:hover { border-color: var(--gold); background: rgba(255,214,0,0.1); transform: translateX(5px); }
+        .option-btn.correct { border-color: var(--success); background: rgba(46,125,50,0.2); box-shadow: 0 0 20px rgba(46,125,50,0.5); }
+        .option-btn.wrong { border-color: var(--danger); background: rgba(198,40,40,0.2); box-shadow: 0 0 20px rgba(198,40,40,0.5); animation: shake 0.5s; }
+        .option-btn.disabled { pointer-events: none; opacity: 0.5; }
+        .option-btn.timeout { border-color: #ff9800; background: rgba(255,152,0,0.1); opacity: 0.7; }
+        .option-letter { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+        .option-text { flex: 1; }
+        .option-text .main { font-weight: 600; margin-bottom: 2px; font-size: 13px; }
+        .option-text .sub { font-size: 11px; color: var(--text-muted); }
+
+        /* Result */
+        .result-panel { margin-top: 14px; border-radius: 14px; padding: 18px; animation: slideUp 0.5s ease; }
+        .result-panel.success { background: linear-gradient(135deg, rgba(46,125,50,0.2), rgba(46,125,50,0.05)); border: 1px solid rgba(46,125,50,0.3); }
+        .result-panel.failure { background: linear-gradient(135deg, rgba(198,40,40,0.2), rgba(198,40,40,0.05)); border: 1px solid rgba(198,40,40,0.3); }
+        .result-panel.timeout-result { background: linear-gradient(135deg, rgba(255,152,0,0.2), rgba(255,152,0,0.05)); border: 1px solid rgba(255,152,0,0.3); }
+
+        .result-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .result-header .icon { font-size: 22px; }
+        .result-header .text { font-size: 13px; font-weight: 700; }
+        .result-header.success .text { color: #81c784; }
+        .result-header.failure .text { color: #ef5350; }
+        .result-header.timeout .text { color: #ffb74d; }
+
+        .data-card { background: rgba(0,0,0,0.3); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        .data-card .title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+        .data-stat { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .data-stat .label { font-size: 11px; color: #e0e0e0; }
+        .data-stat .value { font-size: 15px; font-weight: 800; color: var(--gold); }
+        .data-stat .value.green { color: #66bb6a; }
+        .data-stat .value.blue { color: #42a5f5; }
+        .data-stat .value.red { color: #ef5350; }
+
+        .data-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+        .data-bar-fill { height: 100%; border-radius: 3px; animation: progressBar 1s ease forwards; }
+        .data-bar-fill.gold { background: linear-gradient(90deg, var(--gold), #ffab00); }
+        .data-bar-fill.green { background: linear-gradient(90deg, #2e7d32, #66bb6a); }
+        .data-bar-fill.blue { background: linear-gradient(90deg, #0d47a1, #42a5f5); }
+
+        .insight-box { background: rgba(255,214,0,0.1); border: 1px solid rgba(255,214,0,0.2); border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 11px; color: #fff9c4; line-height: 1.6; }
+
+        .points-earned { text-align: center; margin-top: 12px; padding: 10px; background: rgba(255,214,0,0.1); border-radius: 8px; font-family: 'Press Start 2P', cursive; font-size: 9px; color: var(--gold); }
+        .points-earned.zero { color: #ef5350; background: rgba(239,83,80,0.1); }
+        .time-bonus { text-align: center; margin-top: 5px; font-family: 'Press Start 2P', cursive; font-size: 8px; color: #66bb6a; }
+
+        .next-btn { display: block; width: 100%; background: linear-gradient(135deg, var(--blue), #1976d2); color: white; font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 600; padding: 13px; border: none; border-radius: 12px; cursor: pointer; margin-top: 14px; transition: all 0.3s; }
+        .next-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(13,71,161,0.4); }
+        .next-btn.bonus { background: linear-gradient(135deg, var(--purple), #ab47bc); }
+
+        /* Bonus */
+        .bonus-banner { text-align: center; padding: 14px; background: linear-gradient(135deg, rgba(106,27,154,0.3), rgba(171,71,188,0.1)); border: 2px solid rgba(171,71,188,0.5); border-radius: 12px; margin-bottom: 14px; animation: bonusGlow 2s infinite; }
+        .bonus-banner .title { font-family: 'Press Start 2P', cursive; font-size: 10px; color: #ce93d8; margin-bottom: 4px; }
+        .bonus-banner .subtitle { font-size: 12px; color: var(--text-muted); }
+
+        /* Final */
+        .final-screen { text-align: center; padding-top: 12px; }
+        .final-title { font-family: 'Press Start 2P', cursive; font-size: 12px; color: var(--gold); margin-bottom: 4px; }
+        .final-subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+
+        .score-circle { width: 130px; height: 130px; border-radius: 50%; background: linear-gradient(135deg, var(--bg-card), rgba(255,214,0,0.1)); border: 4px solid var(--gold); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 16px; animation: glow 2s infinite; }
+        .score-circle .number { font-family: 'Press Start 2P', cursive; font-size: 20px; color: var(--gold); }
+        .score-circle .label { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+
+        .rank-badge { display: inline-block; background: linear-gradient(135deg, #ffd600, #ff8f00); color: #1a1a1a; font-weight: 800; font-size: 12px; padding: 7px 18px; border-radius: 18px; margin-bottom: 16px; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+        .stat-box { background: var(--bg-card); border-radius: 10px; padding: 10px 6px; text-align: center; }
+        .stat-box .number { font-family: 'Press Start 2P', cursive; font-size: 11px; color: var(--gold); }
+        .stat-box .label { font-size: 9px; color: var(--text-muted); margin-top: 3px; }
+
+        .patient-results { margin-bottom: 16px; }
+        .patient-result-row { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border-radius: 10px; padding: 10px 12px; margin-bottom: 7px; text-align: left; animation: slideIn 0.5s ease forwards; opacity: 0; }
+        .patient-result-row:nth-child(1) { animation-delay: 0.1s; }
+        .patient-result-row:nth-child(2) { animation-delay: 0.2s; }
+        .patient-result-row:nth-child(3) { animation-delay: 0.3s; }
+        .patient-result-row:nth-child(4) { animation-delay: 0.4s; }
+        .patient-result-row .avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+        .patient-result-row .info { flex: 1; }
+        .patient-result-row .name { font-size: 11px; font-weight: 600; }
+        .patient-result-row .outcome { font-size: 9px; color: var(--text-muted); }
+        .patient-result-row .status { font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
+        .patient-result-row .status.saved { background: rgba(46,125,50,0.2); color: #81c784; }
+        .patient-result-row .status.lost { background: rgba(198,40,40,0.2); color: #ef5350; }
+
+        .badges-section { margin-bottom: 16px; }
+        .badges-title { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .badges-grid { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+        .badge-item { background: var(--bg-card); border: 2px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 8px; width: 85px; text-align: center; }
+        .badge-item.earned { border-color: var(--gold); box-shadow: 0 0 8px rgba(255,214,0,0.2); }
+        .badge-item.locked { opacity: 0.3; }
+        .badge-item .icon { font-size: 22px; display: block; margin-bottom: 3px; }
+        .badge-item .name { font-size: 8px; color: var(--text-muted); line-height: 1.3; }
+
+        .key-takeaway { background: linear-gradient(135deg, rgba(13,71,161,0.2), rgba(255,214,0,0.1)); border: 1px solid rgba(255,214,0,0.2); border-radius: 12px; padding: 14px; margin-bottom: 16px; text-align: left; }
+        .key-takeaway .title { font-size: 10px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .key-takeaway .item { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 5px; font-size: 11px; }
+        .key-takeaway .check { color: var(--gold); }
+
+        .leaderboard-section { background: var(--bg-card); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+        .leaderboard-title { font-family: 'Press Start 2P', cursive; font-size: 9px; color: var(--gold); text-align: center; margin-bottom: 10px; }
+        .leaderboard-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; }
+        .leaderboard-row.you { background: rgba(255,214,0,0.1); border-radius: 8px; padding: 7px 8px; border: 1px solid rgba(255,214,0,0.3); margin: 4px 0; }
+        .leaderboard-row .rank { width: 22px; text-align: center; font-weight: 700; }
+        .leaderboard-row .physician-name { flex: 1; }
+        .leaderboard-row .lb-score { font-weight: 700; color: var(--gold); min-width: 40px; text-align: right; }
+
+        .play-again-btn { display: block; width: 100%; background: linear-gradient(135deg, var(--secondary), #ff8f00); color: white; font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 700; padding: 13px; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; }
+        .play-again-btn:hover { transform: translateY(-2px); }
+        .share-btn { display: block; width: 100%; background: transparent; color: var(--text-muted); font-family: 'Kanit', sans-serif; font-size: 12px; padding: 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; cursor: pointer; margin-top: 8px; transition: all 0.3s; }
+        .share-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .disclaimer { font-size: 8px; color: rgba(255,255,255,0.3); text-align: center; margin-top: 14px; line-height: 1.5; }
+
+        .confetti-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; overflow: hidden; }
+        .confetti-piece { position: absolute; top: -10px; animation: confettiFall 3s ease-in forwards; }
+    </style>
+</head>
+<body>
+<div class="game-container">
+
+    <!-- LOGIN -->
+    <div class="screen active" id="loginScreen">
+        <div class="login-screen">
+            <div class="login-logo">🎮 PULWER UP<br>OR GAME OVER</div>
+            <div class="login-subtitle">ETHOS CHALLENGE</div>
+            <p class="login-tagline">ทดสอบความรู้ ETHOS Evidence<br>Better Control · Greater Protection · Faster Relief</p>
+            <div class="power-preview">
+                <div class="power-badge control"><span class="icon">🏰</span>Better<br>Control</div>
+                <div class="power-badge protection"><span class="icon">🛡️</span>Greater<br>Protection</div>
+                <div class="power-badge relief"><span class="icon">⚡</span>Faster<br>Relief</div>
+            </div>
+            <div class="login-form">
+                <div class="input-group"><label>👤 ชื่อผู้เล่น</label><input type="text" id="playerNameInput" placeholder="เช่น Dr. Somchai K." maxlength="25"></div>
+                <div class="input-group"><label>🏥 โรงพยาบาล</label><input type="text" id="hospitalInput" placeholder="เช่น Siriraj Hospital" maxlength="30"></div>
+                <div class="input-group"><label>⏱ ระดับความยาก</label>
+                    <div class="difficulty-row">
+                        <button class="diff-btn" onclick="setDifficulty('easy')" id="diffEasy">Easy<span class="timer-info">No timer</span></button>
+                        <button class="diff-btn selected" onclick="setDifficulty('normal')" id="diffNormal">Normal<span class="timer-info">30s</span></button>
+                        <button class="diff-btn" onclick="setDifficulty('hard')" id="diffHard">Hard<span class="timer-info">15s</span></button>
+                    </div>
+                </div>
+                <button class="login-btn" onclick="loginAndStart()">▶ START CHALLENGE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Q1: Better Control — Exacerbation Reduction -->
+    <div class="screen" id="patient1Screen">
+        <div class="progress-header"><span class="patient-counter">Q1/3 · BETTER CONTROL</span><span class="score-display"><span id="score1">0</span> pts</span></div>
+        <div class="progress-bar-container"><div class="progress-bar-fill" style="width:0%"></div></div>
+        <div class="timer-bar-container"><div class="timer-bar-fill" id="timerFill1" style="width:100%"></div></div>
+        <div class="timer-display" id="timerDisplay1">⏱ --</div>
+        <div class="patient-card">
+            <div class="patient-header">
+                <div class="patient-avatar p1">👴</div>
+                <div><div class="patient-name">ลุงสมชาย</div><div class="patient-age">ชาย 68 ปี · COPD Severe · Group E</div></div>
+            </div>
+            <div class="patient-problem"><div class="label">⚠️ Frequent Exacerbations</div>กำเริบ moderate-to-severe 2 ครั้ง/ปี ทั้งที่ใช้ LABA/LAMA · BEC 320 · CAT 22 · FEV1 42%</div>
+            <div class="patient-details">
+                <div class="detail-row"><span class="label">Current Rx</span><span class="value">LABA/LAMA</span></div>
+                <div class="detail-row"><span class="label">Exacerbation Hx</span><span class="value" style="color:#ef5350">2 moderate/year</span></div>
+                <div class="detail-row"><span class="label">Blood Eosinophil</span><span class="value" style="color:#ffd600">320 cells/µL</span></div>
+            </div>
+            <div class="patient-quote">💬 "หมอครับ ปีที่แล้วผมต้องไป ER 2 ครั้ง ทั้งที่ใช้ยาตลอด ผมกลัวจะเป็นอีก"</div>
+            <div class="question-label">❓ จาก ETHOS จะเปลี่ยนการรักษาอย่างไร?</div>
+            <div class="options-container" id="options1">
+                <button class="option-btn" onclick="selectAnswer(1,'A')"><span class="option-letter">A</span><div class="option-text"><div class="main">Step-up เป็น Breztri (ICS/LABA/LAMA)</div><div class="sub">Single-inhaler triple therapy</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(1,'B')"><span class="option-letter">B</span><div class="option-text"><div class="main">เพิ่ม ICS แยกตัว (Open Triple)</div><div class="sub">Multiple inhaler triple therapy</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(1,'C')"><span class="option-letter">C</span><div class="option-text"><div class="main">คง LABA/LAMA เดิม + เพิ่ม Azithromycin</div><div class="sub">Add macrolide prophylaxis</div></div></button>
+            </div>
+        </div>
+        <div id="result1" style="display:none;"></div>
+    </div>
+
+    <!-- Q2: Greater Protection — Hospitalization Reduction 20% -->
+    <div class="screen" id="patient2Screen">
+        <div class="progress-header"><span class="patient-counter">Q2/3 · GREATER PROTECTION</span><span class="score-display"><span id="score2">0</span> pts</span></div>
+        <div class="progress-bar-container"><div class="progress-bar-fill" style="width:33%"></div></div>
+        <div class="timer-bar-container"><div class="timer-bar-fill" id="timerFill2" style="width:100%"></div></div>
+        <div class="timer-display" id="timerDisplay2">⏱ --</div>
+        <div class="patient-card">
+            <div class="patient-header">
+                <div class="patient-avatar p2">👵</div>
+                <div><div class="patient-name">ป้าปราณี</div><div class="patient-age">หญิง 72 ปี · Very Severe COPD · CV risk</div></div>
+            </div>
+            <div class="patient-problem"><div class="label">⚠️ Severe Exacerbation — Hospitalization</div>นอน รพ. 10 วัน จาก severe exacerbation · ประวัติ MI · HT + DLP · BEC 280</div>
+            <div class="patient-details">
+                <div class="detail-row"><span class="label">Current Rx</span><span class="value">ICS/LABA</span></div>
+                <div class="detail-row"><span class="label">Exacerbation Hx</span><span class="value" style="color:#ef5350">1 hospitalization/year</span></div>
+                <div class="detail-row"><span class="label">CV History</span><span class="value" style="color:#ffd600">MI, HT, DLP</span></div>
+            </div>
+            <div class="patient-quote">💬 "หมอคะ คราวที่แล้วนอน รพ. 10 วัน หมอหัวใจก็เป็นห่วง กลัวว่าหัวใจจะไม่ไหว"</div>
+            <div class="question-label">❓ จาก ETHOS จะลด hospitalization ได้อย่างไร?</div>
+            <div class="options-container" id="options2">
+                <button class="option-btn" onclick="selectAnswer(2,'A')"><span class="option-letter">A</span><div class="option-text"><div class="main">Step-up เป็น Breztri (ICS/LABA/LAMA)</div><div class="sub">ETHOS: ลด severe exacerbation (hospitalization)</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(2,'B')"><span class="option-letter">B</span><div class="option-text"><div class="main">เปลี่ยนเป็น LABA/LAMA (ถอด ICS)</div><div class="sub">ลด pneumonia risk โดยถอด ICS</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(2,'C')"><span class="option-letter">C</span><div class="option-text"><div class="main">คง ICS/LABA เดิม + เพิ่ม Roflumilast</div><div class="sub">Add PDE4 inhibitor</div></div></button>
+            </div>
+        </div>
+        <div id="result2" style="display:none;"></div>
+    </div>
+
+    <!-- Q3: Better Control — Rescue Medication Reduction -->
+    <div class="screen" id="patient3Screen">
+        <div class="progress-header"><span class="patient-counter">Q3/3 · BETTER CONTROL</span><span class="score-display"><span id="score3">0</span> pts</span></div>
+        <div class="progress-bar-container"><div class="progress-bar-fill" style="width:66%"></div></div>
+        <div class="timer-bar-container"><div class="timer-bar-fill" id="timerFill3" style="width:100%"></div></div>
+        <div class="timer-display" id="timerDisplay3">⏱ --</div>
+        <div class="patient-card">
+            <div class="patient-header">
+                <div class="patient-avatar p3">👨</div>
+                <div><div class="patient-name">คุณวิชัย</div><div class="patient-age">ชาย 58 ปี · Moderate-Severe COPD</div></div>
+            </div>
+            <div class="patient-problem"><div class="label">⚠️ High Rescue Medication Use</div>ใช้ rescue inhaler 4-5 puffs/day · หอบทุกเช้า · 1 moderate exac ปีที่แล้ว · BEC 350</div>
+            <div class="patient-details">
+                <div class="detail-row"><span class="label">Current Rx</span><span class="value">ICS/LABA</span></div>
+                <div class="detail-row"><span class="label">Rescue Use</span><span class="value" style="color:#ef5350">4-5 puffs/day</span></div>
+                <div class="detail-row"><span class="label">Blood Eosinophil</span><span class="value" style="color:#ffd600">350 cells/µL</span></div>
+            </div>
+            <div class="patient-quote">💬 "หมอครับ ผมต้องพ่นยาฉุกเฉินเกือบทุกเช้า บางทีตี 4 ก็ต้องลุกมาพ่น"</div>
+            <div class="question-label">❓ จาก ETHOS จะลด rescue medication ได้อย่างไร?</div>
+            <div class="options-container" id="options3">
+                <button class="option-btn" onclick="selectAnswer(3,'A')"><span class="option-letter">A</span><div class="option-text"><div class="main">Step-up เป็น Breztri (ICS/LABA/LAMA)</div><div class="sub">ETHOS: ลดการใช้ rescue medication</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(3,'B')"><span class="option-letter">B</span><div class="option-text"><div class="main">เพิ่ม SABA เป็น scheduled QID</div><div class="sub">ใช้ rescue แบบ fixed schedule</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(3,'C')"><span class="option-letter">C</span><div class="option-text"><div class="main">เปลี่ยนเป็น LABA/LAMA</div><div class="sub">ถอด ICS เปลี่ยนเป็น dual bronchodilator</div></div></button>
+            </div>
+        </div>
+        <div id="result3" style="display:none;"></div>
+    </div>
+
+    <!-- BONUS: Faster Relief — FEV1 +175 mL -->
+    <div class="screen" id="bonusScreen">
+        <div class="progress-header"><span class="patient-counter">⭐ BONUS · FASTER RELIEF</span><span class="score-display"><span id="score4">0</span> pts</span></div>
+        <div class="progress-bar-container"><div class="progress-bar-fill" style="width:100%"></div></div>
+        <div class="timer-bar-container"><div class="timer-bar-fill" id="timerFill4" style="width:100%"></div></div>
+        <div class="timer-display" id="timerDisplay4">⏱ --</div>
+        <div class="bonus-banner"><div class="title">⭐ BONUS — FASTER RELIEF</div><div class="subtitle">FEV1 Improvement & Rapid Bronchodilation</div></div>
+        <div class="patient-card" style="border-color:rgba(102,187,106,0.3);">
+            <div class="patient-header">
+                <div class="patient-avatar bonus">⚡</div>
+                <div><div class="patient-name">Knowledge Challenge</div><div class="patient-age">Breztri — Lung Function Improvement</div></div>
+            </div>
+            <div class="patient-problem bonus-prob"><div class="label">⚡ Bonus Question</div>จาก ETHOS trial — Breztri ทำให้ FEV1 เพิ่มขึ้นเท่าใดเมื่อเทียบกับ LABA/LAMA?</div>
+            <div class="data-card" style="margin-bottom:14px;">
+                <div class="title">📋 Clinical Context</div>
+                <p style="font-size:11px;color:#e0e0e0;line-height:1.6;">FEV1 (Forced Expiratory Volume in 1 second) เป็นตัวชี้วัดสำคัญของ lung function ใน COPD<br><br>การเพิ่มขึ้นของ FEV1 สะท้อนถึง bronchodilation ที่ดีขึ้น → คนไข้หายใจได้สะดวกขึ้น → ลดอาการหอบ → ลดการพึ่งพา rescue medication</p>
+            </div>
+            <div class="question-label">❓ BREZTRI เพิ่ม FEV1 ได้เท่าไหร่ vs LABA/LAMA?</div>
+            <div class="options-container" id="options4">
+                <button class="option-btn" onclick="selectAnswer(4,'A')"><span class="option-letter">A</span><div class="option-text"><div class="main">+175 mL vs LABA/LAMA</div><div class="sub">Clinically meaningful improvement</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(4,'B')"><span class="option-letter">B</span><div class="option-text"><div class="main">+80 mL vs LABA/LAMA</div><div class="sub">Modest improvement</div></div></button>
+                <button class="option-btn" onclick="selectAnswer(4,'C')"><span class="option-letter">C</span><div class="option-text"><div class="main">+250 mL vs LABA/LAMA</div><div class="sub">Very large improvement</div></div></button>
+            </div>
+        </div>
+        <div id="result4" style="display:none;"></div>
+    </div>
+
+    <!-- FINAL -->
+    <div class="screen" id="finalScreen">
+        <div class="final-screen">
+            <div class="final-title">🏆 CHALLENGE COMPLETE</div>
+            <div class="final-subtitle" id="playerGreeting">Great job!</div>
+            <div class="score-circle"><div class="number" id="finalScore">0</div><div class="label">/ 110 pts</div></div>
+            <div class="rank-badge" id="rankBadge">🥇 PULWER UP CHAMPION</div>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="number" id="statCorrect">0</div><div class="label">Correct</div></div>
+                <div class="stat-box"><div class="number" id="statTime">0s</div><div class="label">Avg Time</div></div>
+                <div class="stat-box"><div class="number" id="statBonus">-</div><div class="label">Bonus</div></div>
+            </div>
+            <div class="patient-results" id="patientResults"></div>
+            <div class="badges-section"><div class="badges-title">🏅 Badges Earned</div><div class="badges-grid" id="badgesGrid"></div></div>
+            <div class="key-takeaway">
+                <div class="title">🎯 ETHOS Key Takeaway</div>
+                <div class="item"><span class="check">✅</span><span><strong>Better Control</strong> — Exacerbation ↓24% vs LABA/LAMA</span></div>
+                <div class="item"><span class="check">✅</span><span><strong>Greater Protection</strong> — Hospitalization ↓20% vs ICS/LABA</span></div>
+                <div class="item"><span class="check">✅</span><span><strong>Better Control</strong> — Rescue med ↓0.51 puffs/day vs LABA/LAMA</span></div>
+                <div class="item"><span class="check">⚡</span><span><strong>Faster Relief</strong> — FEV1 +175 mL vs LABA/LAMA</span></div>
+            </div>
+            <div class="leaderboard-section"><div class="leaderboard-title">📊 SCOREBOARD</div><div id="leaderboardContent"></div></div>
+            <button class="play-again-btn" onclick="resetGame()">🔄 Play Again</button>
+            <button class="share-btn" onclick="shareScore()">📤 Share Score</button>
+            <div class="disclaimer">For educational purposes only. ETHOS: 52-week, n=8,588. All treatment decisions should be individualized.</div>
+        </div>
+    </div>
+</div>
+
+<div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+    let totalScore = 0;
+    let answers = {1:null,2:null,3:null,4:null};
+    let timers = {};
+    let timeLeft = {1:0,2:0,3:0,4:0};
+    let timeUsed = {1:0,2:0,3:0,4:0};
+    let difficulty = 'normal';
+    let timerDuration = 30;
+    let playerName = '';
+    let playerHospital = '';
+
+    const correctAnswers = {1:'A',2:'A',3:'A',4:'A'};
+    const basePoints = {1:25,2:30,3:25,4:30};
+
+    let leaderboard = JSON.parse(localStorage.getItem('pulwerup_lb') || '[]');
+
+    function setDifficulty(diff) {
+        difficulty = diff;
+        document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('selected'));
+        document.getElementById('diff'+diff.charAt(0).toUpperCase()+diff.slice(1)).classList.add('selected');
+        timerDuration = diff==='easy'?0:diff==='normal'?30:15;
+    }
+
+    function loginAndStart() {
+        playerName = document.getElementById('playerNameInput').value.trim();
+        playerHospital = document.getElementById('hospitalInput').value.trim();
+        if(!playerName){alert('กรุณากรอกชื่อผู้เล่น');return;}
+        if(!playerHospital){alert('กรุณากรอกชื่อโรงพยาบาล');return;}
+        switchScreen('patient1Screen');
+        startTimer(1);
+    }
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    function startTimer(num) {
+        if(timerDuration===0){document.getElementById('timerDisplay'+num).textContent='⏱ No limit';return;}
+        timeLeft[num]=timerDuration;
+        updateTimerDisplay(num);
+        timers[num]=setInterval(()=>{
+            timeLeft[num]--;
+            updateTimerDisplay(num);
+            if(timeLeft[num]<=5) document.getElementById('timerDisplay'+num).classList.add('warning');
+            if(timeLeft[num]<=0){clearInterval(timers[num]);handleTimeout(num);}
+        },1000);
+    }
+
+    function updateTimerDisplay(num) {
+        document.getElementById('timerDisplay'+num).textContent=`⏱ ${timeLeft[num]}s`;
+        document.getElementById('timerFill'+num).style.width=(timeLeft[num]/timerDuration*100)+'%';
+    }
+
+    function handleTimeout(num) {
+        const opts=document.querySelectorAll(`#options${num} .option-btn`);
+        opts.forEach(b=>{b.classList.add('disabled','timeout');});
+        opts[0].classList.remove('timeout');opts[0].classList.add('correct');
+        answers[num]=false;timeUsed[num]=timerDuration;
+        showResult(num,false,true);
+    }
+
+    function selectAnswer(num,answer) {
+        clearInterval(timers[num]);
+        timeUsed[num]=timerDuration>0?timerDuration-timeLeft[num]:0;
+        const opts=document.querySelectorAll(`#options${num} .option-btn`);
+        const isCorrect=answer===correctAnswers[num];
+        opts.forEach(b=>b.classList.add('disabled'));
+        const idx=answer.charCodeAt(0)-65;
+        if(isCorrect){
+            opts[idx].classList.add('correct');
+            let earned=basePoints[num];
+            if(timerDuration>0&&timeLeft[num]>timerDuration*0.5) earned+=5;
+            totalScore+=earned;answers[num]=true;
+        } else {
+            opts[idx].classList.add('wrong');
+            setTimeout(()=>{opts[0].classList.add('correct');},500);
+            answers[num]=false;
+        }
+        updateScoreDisplays();
+        setTimeout(()=>showResult(num,isCorrect,false),800);
+    }
+
+    function showResult(num,isCorrect,isTimeout) {
+        const r=document.getElementById('result'+num);
+        let html=getResultHTML(num,isCorrect,isTimeout);
+        let nextAction,nextLabel;
+        if(num<3){nextAction=`goToNext(${num+1})`;nextLabel=`▶ Next (${num+1}/3)`;}
+        else if(num===3){nextAction=`goToBonus()`;nextLabel=`⭐ BONUS — Faster Relief`;html+=`<button class="next-btn bonus" onclick="${nextAction}">${nextLabel}</button>`;}
+        else{nextAction=`showFinalScore()`;nextLabel=`🏆 See Final Score`;}
+        if(num!==3) html+=`<button class="next-btn" onclick="${nextAction}">${nextLabel}</button>`;
+        r.innerHTML=html;r.style.display='block';
+        setTimeout(()=>r.scrollIntoView({behavior:'smooth',block:'start'}),100);
+        if(isCorrect) createConfetti(10);
+    }
+
+    function getResultHTML(num,isCorrect,isTimeout) {
+        if(isTimeout) return `<div class="result-panel timeout-result"><div class="result-header timeout"><span class="icon">⏱️</span><span class="text">TIME'S UP!</span></div><div class="data-card"><div class="title">✅ Correct: Breztri (ICS/LABA/LAMA)</div><p style="font-size:11px;color:#e0e0e0;line-height:1.6;">${getEducation(num)}</p></div><div class="points-earned zero">+0 pts</div></div>`;
+        if(isCorrect){
+            const tb=(timerDuration>0&&timeUsed[num]<timerDuration*0.5)?5:0;
+            return `<div class="result-panel success"><div class="result-header success"><span class="icon">🎉</span><span class="text">${getSuccessTitle(num)}</span></div>${getSuccessData(num)}<div class="points-earned">⭐ +${basePoints[num]} pts${tb>0?' | ⚡+5 Speed Bonus':''}</div>${tb>0?'<div class="time-bonus">⚡ Answered in '+timeUsed[num]+'s!</div>':''}</div>`;
+        }
+        return `<div class="result-panel failure"><div class="result-header failure"><span class="icon">☠️</span><span class="text">${getFailTitle(num)}</span></div><div class="data-card"><div class="title">📖 ETHOS Evidence</div><p style="font-size:11px;color:#e0e0e0;line-height:1.6;">${getEducation(num)}</p></div><div class="points-earned zero">+0 pts</div></div>`;
+    }
+
+    function getSuccessTitle(n){return['🏰 Better Control! Exacerbation ↓24% vs LABA/LAMA','🛡️ Greater Protection! Hospitalization ↓20% vs ICS/LABA','🏰 Better Control! Rescue medication ↓0.51 puffs/day','⚡ Faster Relief! FEV1 +175 mL vs LABA/LAMA'][n-1];}
+    function getFailTitle(n){return['คนไข้กำเริบซ้ำ — Breztri ลดได้ 24%','คนไข้กลับมานอน รพ. — Breztri ลด hospitalization 20%','คนไข้ยังพึ่งยาฉุกเฉิน — Breztri ลดได้ 0.51/day','ไม่ถูก — Breztri เพิ่ม FEV1 +175 mL vs LABA/LAMA'][n-1];}
+
+    function getSuccessData(n){
+        const d={
+            1:`<div class="data-card"><div class="title">📊 ETHOS — Moderate/Severe Exacerbation Reduction</div>
+                <div class="data-stat"><span class="label">Breztri vs LABA/LAMA:</span><span class="value">24% ↓</span></div>
+                <div class="data-bar"><div class="data-bar-fill gold" style="--progress:76%"></div></div>
+                <div class="data-stat"><span class="label">Rate Ratio:</span><span class="value green">0.76 (p<0.0001)</span></div>
+                <div class="data-stat"><span class="label">Breztri vs ICS/LABA:</span><span class="value blue">13% ↓</span></div>
+                <div class="data-stat"><span class="label">Rate Ratio:</span><span class="value green">0.87 (p=0.0027)</span></div></div>
+                <div class="insight-box">💡 ETHOS: n=8,588 | 52 weeks | Breztri ลดการกำเริบได้ดีกว่าทั้ง LABA/LAMA และ ICS/LABA อย่างมีนัยสำคัญทางสถิติ</div>`,
+            2:`<div class="data-card"><div class="title">📊 ETHOS — Severe Exacerbation (Hospitalization) Reduction</div>
+                <div class="data-stat"><span class="label">Breztri vs ICS/LABA:</span><span class="value">20% ↓</span></div>
+                <div class="data-bar"><div class="data-bar-fill gold" style="--progress:80%"></div></div>
+                <div class="data-stat"><span class="label">Severe exacerbation ที่ต้องนอน รพ.:</span><span class="value green">ลดลงอย่างมีนัยสำคัญ</span></div>
+                <div class="data-stat"><span class="label">Clinical Impact:</span><span class="value blue">ลดวันนอน + ลด cost</span></div></div>
+                <div class="insight-box">💡 Severe exacerbation เพิ่ม mortality risk 15-24% | ถอด ICS ในคนไข้ BEC ≥100 + exac history = เพิ่มความเสี่ยงกำเริบ | Breztri ปกป้องให้ไม่ต้องกลับมานอน รพ.</div>`,
+            3:`<div class="data-card"><div class="title">📊 ETHOS — Rescue Medication Reduction</div>
+                <div class="data-stat"><span class="label">Breztri vs LABA/LAMA:</span><span class="value">-0.51 puffs/day</span></div>
+                <div class="data-stat"><span class="label">95% CI:</span><span class="value green">-0.68 to -0.34</span></div>
+                <div class="data-stat"><span class="label">p-value:</span><span class="value green">p<0.0001</span></div>
+                <div class="data-stat"><span class="label">Breztri vs ICS/LABA:</span><span class="value blue">-0.37 puffs/day</span></div>
+                <div class="data-stat"><span class="label">Sustained:</span><span class="value blue">52 weeks ✓</span></div></div>
+                <div class="insight-box">💡 ลด rescue = Better daily control | คนไข้หายใจดีขึ้น นอนหลับดีขึ้น ไม่ต้องลุกกลางดึกพ่นยาฉุกเฉิน</div>`,
+            4:`<div class="data-card"><div class="title">⚡ ETHOS — FEV1 Improvement (Lung Function)</div>
+                <div class="data-stat"><span class="label">Breztri vs LABA/LAMA:</span><span class="value">+175 mL</span></div>
+                <div class="data-bar"><div class="data-bar-fill green" style="--progress:70%"></div></div>
+                <div class="data-stat"><span class="label">Clinical significance:</span><span class="value green">Clinically meaningful</span></div>
+                <div class="data-stat"><span class="label">Sustained improvement:</span><span class="value blue">Over 52 weeks ✓</span></div></div>
+                <div class="insight-box">💡 FEV1 +175 mL = คนไข้หายใจสะดวกขึ้นอย่างชัดเจน → ออกกำลังกายได้มากขึ้น → คุณภาพชีวิตดีขึ้น → ลดการพึ่งพา rescue medication</div>`
+        };
+        return d[n];
+    }
+
+    function getEducation(n){
+        const e={
+            1:"ETHOS: Breztri ลด moderate-to-severe exacerbation 24% vs LABA/LAMA (RR 0.76, p<0.0001) และ 13% vs ICS/LABA (RR 0.87, p=0.0027) ใน 52 สัปดาห์ | GOLD 2026: Group E + BEC ≥300 = Triple Therapy ได้เลย",
+            2:"ETHOS: Breztri ลด severe exacerbation (hospitalization) ลง 20% เมื่อเทียบกับ ICS/LABA | Severe exacerbation เพิ่ม mortality risk 15-24% | ถอด ICS ในคนไข้ BEC ≥100 + exac history = เพิ่มความเสี่ยง",
+            3:"ETHOS: Breztri ลดการใช้ rescue medication -0.51 puffs/day vs LABA/LAMA (p<0.0001) และ -0.37 puffs/day vs ICS/LABA (p<0.0001) | Sustained 52 weeks",
+            4:"ETHOS: Breztri เพิ่ม FEV1 +175 mL vs LABA/LAMA — เป็น clinically meaningful improvement ที่คนไข้สัมผัสได้ → หายใจสะดวกขึ้น → ลดอาการหอบ → ลดการพึ่งพา rescue inhaler"
+        };
+        return e[n];
+    }
+
+    function goToNext(num){switchScreen('patient'+num+'Screen');startTimer(num);}
+    function goToBonus(){switchScreen('bonusScreen');startTimer(4);}
+    function updateScoreDisplays(){['score1','score2','score3','score4'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=totalScore;});}
+
+    function showFinalScore(){
+        switchScreen('finalScreen');
+        document.getElementById('finalScore').textContent=totalScore;
+        document.getElementById('playerGreeting').textContent=`${playerName} · ${playerHospital}`;
+        const correctCount=Object.values(answers).filter(a=>a).length;
+        const rankBadge=document.getElementById('rankBadge');
+        if(totalScore>=100){rankBadge.textContent='🥇 PULWER UP CHAMPION';rankBadge.style.background='linear-gradient(135deg,#ffd600,#ff8f00)';createConfetti(40);}
+        else if(totalScore>=70){rankBadge.textContent='🥈 ADVANCED PROTECTOR';rankBadge.style.background='linear-gradient(135deg,#b0bec5,#78909c)';createConfetti(15);}
+        else if(totalScore>=40){rankBadge.textContent='🥉 RISING DEFENDER';rankBadge.style.background='linear-gradient(135deg,#8d6e63,#a1887f)';}
+        else{rankBadge.textContent='📚 KEEP LEARNING';rankBadge.style.background='linear-gradient(135deg,#546e7a,#78909c)';}
+
+        document.getElementById('statCorrect').textContent=correctCount+'/4';
+        const avgT=timerDuration>0?Math.round(Object.values(timeUsed).reduce((a,b)=>a+b,0)/4):'-';
+        document.getElementById('statTime').textContent=avgT+(timerDuration>0?'s':'');
+        document.getElementById('statBonus').textContent=answers[4]?'✅':'❌';
+
+        const patients=[
+            {name:'ลุงสมชาย',emoji:'👴',outcome:'Exac ↓24%',theme:'Better Control',bg:'linear-gradient(135deg,#1565c0,#42a5f5)'},
+            {name:'ป้าปราณี',emoji:'👵',outcome:'Hosp ↓20%',theme:'Greater Protection',bg:'linear-gradient(135deg,#f9a825,#ffd600)'},
+            {name:'คุณวิชัย',emoji:'👨',outcome:'Rescue ↓0.51/d',theme:'Better Control',bg:'linear-gradient(135deg,#2e7d32,#66bb6a)'},
+            {name:'Bonus ⚡',emoji:'⚡',outcome:'FEV1 +175mL',theme:'Faster Relief',bg:'linear-gradient(135deg,#6a1b9a,#ab47bc)'}
+        ];
+        let rH='';
+        patients.forEach((p,i)=>{rH+=`<div class="patient-result-row"><div class="avatar" style="background:${p.bg}">${p.emoji}</div><div class="info"><div class="name">${p.name}</div><div class="outcome">${p.theme}: ${p.outcome}</div></div><span class="status ${answers[i+1]?'saved':'lost'}">${answers[i+1]?'✅':'❌'}</span></div>`;});
+        document.getElementById('patientResults').innerHTML=rH;
+
+        const badges=[
+            {icon:'🏰',name:'Exacerbation\nCrusher',earned:answers[1]},
+            {icon:'🛡️',name:'Hospital\nGuardian',earned:answers[2]},
+            {icon:'💊',name:'Rescue\nReducer',earned:answers[3]},
+            {icon:'⚡',name:'Lung Function\nBooster',earned:answers[4]}
+        ];
+        let bH='';
+        badges.forEach(b=>{bH+=`<div class="badge-item ${b.earned?'earned':'locked'}"><span class="icon">${b.icon}</span><span class="name">${b.name}</span></div>`;});
+        document.getElementById('badgesGrid').innerHTML=bH;
+
+        saveToLeaderboard();
+        generateLeaderboard();
+    }
+
+    function saveToLeaderboard(){
+        const entry={name:playerName,hospital:playerHospital,score:totalScore,difficulty:difficulty,date:new Date().toLocaleDateString('th-TH'),correct:Object.values(answers).filter(a=>a).length};
+        leaderboard.push(entry);
+        leaderboard.sort((a,b)=>b.score-a.score);
+        if(leaderboard.length>50) leaderboard=leaderboard.slice(0,50);
+        localStorage.setItem('pulwerup_lb',JSON.stringify(leaderboard));
+    }
+
+    function generateLeaderboard(){
+        let html='';
+        const top10=leaderboard.slice(0,10);
+        let found=false;
+        top10.forEach((e,i)=>{
+            const ri=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+            const isYou=e.name===playerName&&e.score===totalScore&&!found;
+            if(isYou) found=true;
+            html+=`<div class="leaderboard-row ${isYou?'you':''}"><span class="rank">${ri}</span><span class="physician-name">${isYou?'<strong>'+e.name+'</strong>':e.name} <span style="font-size:9px;color:#78909c;">${e.hospital}</span></span><span class="lb-score">${e.score}</span></div>`;
+        });
+        if(!found){
+            const pr=leaderboard.findIndex(e=>e.name===playerName&&e.score===totalScore)+1;
+            html+=`<div class="leaderboard-row you"><span class="rank">#${pr}</span><span class="physician-name"><strong>${playerName}</strong> <span style="font-size:9px;color:#78909c;">${playerHospital}</span></span><span class="lb-score">${totalScore}</span></div>`;
+        }
+        document.getElementById('leaderboardContent').innerHTML=html;
+    }
+
+    function createConfetti(count){
+        const c=document.getElementById('confettiContainer');
+        const colors=['#ffd600','#ff6f00','#42a5f5','#66bb6a','#e040fb','#ff5252','#ab47bc'];
+        for(let i=0;i<count;i++){
+            const p=document.createElement('div');p.className='confetti-piece';
+            p.style.left=Math.random()*100+'%';p.style.background=colors[Math.floor(Math.random()*colors.length)];
+            p.style.animationDelay=Math.random()*2+'s';p.style.animationDuration=(Math.random()*2+2)+'s';
+            p.style.borderRadius=Math.random()>0.5?'50%':'2px';
+            p.style.width=(Math.random()*8+5)+'px';p.style.height=(Math.random()*8+5)+'px';
+            c.appendChild(p);setTimeout(()=>p.remove(),5000);
+        }
+    }
+
+    function resetGame(){
+        totalScore=0;answers={1:null,2:null,3:null,4:null};timeUsed={1:0,2:0,3:0,4:0};
+        Object.values(timers).forEach(t=>clearInterval(t));
+        for(let i=1;i<=4;i++){
+            document.querySelectorAll(`#options${i} .option-btn`).forEach(b=>b.classList.remove('correct','wrong','disabled','timeout'));
+            const r=document.getElementById('result'+i);r.style.display='none';r.innerHTML='';
+            const f=document.getElementById('timerFill'+i);if(f)f.style.width='100%';
+            const d=document.getElementById('timerDisplay'+i);if(d){d.textContent='⏱ --';d.classList.remove('warning');}
+        }
+        updateScoreDisplays();switchScreen('loginScreen');
+    }
+
+    function shareScore(){
+        const correct=Object.values(answers).filter(a=>a).length;
+        const text=`🎮 PULWER UP — ETHOS Challenge\n\n👤 ${playerName} | 🏥 ${playerHospital}\n🏆 Score: ${totalScore} pts | ✅ ${correct}/4\n\n🏰 Exac ↓24% vs LABA/LAMA\n🛡️ Hosp ↓20% vs ICS/LABA\n💊 Rescue ↓0.51/day vs LABA/LAMA\n⚡ FEV1 +175mL vs LABA/LAMA\n\n#PulwerUp #ETHOS #Breztri`;
+        if(navigator.share) navigator.share({title:'PULWER UP',text:text});
+        else{navigator.clipboard.writeText(text).then(()=>alert('Score copied! 📋'));}
+    }
+</script>
+</body>
+</html>
